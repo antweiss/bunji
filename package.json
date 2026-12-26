@@ -1,36 +1,36 @@
 {
-  "name": "appointment-scheduler",
-  "version": "1.0.0",
-  "description": "Appointment scheduling system with Google Calendar and Telegram integration",
+  "name": "clinic-scheduler",
+  "version": "2.0.0",
+  "description": "Shared clinic room scheduling with Google Calendar and Telegram",
   "module": "index.js",
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "authorize": "node authorize.js",
-    "test": "bun test",
+    "test": "node --test test/*.node.js",
     "lint": "eslint ."
   },
   "devDependencies": {
     "@eslint/js": "^9.2.0",
     "@types/bun": "latest",
-    "@types/figlet": "^1.5.8",
     "globals": "^15.1.0"
   },
   "dependencies": {
     "better-sqlite3": "^12.4.1",
-    "figlet": "^1.7.0",
     "googleapis": "^164.1.0",
     "node-telegram-bot-api": "^0.66.0",
-    "systeminformation": "^5.22.7",
-    "uuid": "^13.0.0"
+    "systeminformation": "^5.22.7"
   },
   "keywords": [
-    "appointment",
     "scheduling",
+    "clinic",
     "google-calendar",
-    "telegram",
-    "booking"
+    "telegram"
   ],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "overrides": {
+    "request": {
+      "form-data": "^2.5.6"
+    }
+  }
 }

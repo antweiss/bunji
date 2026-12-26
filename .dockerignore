@@ -1,0 +1,9 @@
+.git
+node_modules
+data
+.env
+config.json
+credentials.json
+token.json
+admin-settings.json
+*.db*

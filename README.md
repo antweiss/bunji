@@ -1,133 +1,46 @@
-# Appointment Scheduling System
+# Clinic scheduler
 
-A comprehensive appointment scheduling system for individual business owners (therapists, cosmeticians, consultants, etc.) with Google Calendar integration and Telegram-based approval workflow.
+Room scheduling for a shared clinic: invited renters sign in with Google and book time slots.
+Bookings are added to the clinic's Google Calendar and the manager is notified on Telegram.
+Hebrew and English.
 
-## Features
+## Rules
 
-- **📅 Online Booking Form** - Beautiful, responsive web interface for clients to request appointments
-- **🤖 Telegram Integration** - Receive appointment requests via Telegram with instant approval/rejection buttons
-- **📆 Google Calendar Sync** - Automatically add approved appointments to your Google Calendar
-- **📧 Email Notifications** - Notify clients when appointments are approved or rejected (extensible)
-- **💾 SQLite Database** - Reliable local storage for appointment records
-- **🔒 Secure** - OAuth 2.0 for Google Calendar, sensitive data excluded from version control
-- **⚡ Fast** - Built with Bun runtime for optimal performance
+| Rule | Behaviour |
+|---|---|
+| Length | At least 1 hour, then in 30-minute steps |
+| Break | 10 minutes between different renters; the same renter may book back to back |
+| Start times | Every 30 minutes, plus right after another renter's break (for example 11:10) |
+| One-off bookings | Confirmed immediately, up to 90 days ahead |
+| Recurring bookings | Weekly or every 2 weeks, 2-26 times; the slots are held until the manager decides |
+| Cancellation | Renters: up to 24 hours before. A request still awaiting approval can be withdrawn any time. Manager: any time before it starts |
+| Users | Created by an administrator only |
+| Privacy | Renters see when the room is taken, not by whom |
+| Opening hours | Editable by the manager. Default: Sunday-Thursday 08:00-21:00, Friday 08:00-14:00 |
 
-## How It Works
+Booking rules live in `scheduling.js` (`RULES` holds the numbers).
 
-1. **Client submits appointment request** through the web form
-2. **Request is stored** in the database with "pending" status
-3. **You receive a Telegram notification** with Approve/Reject buttons
-4. **You click a button** to approve or reject
-5. **If approved**: Event is added to Google Calendar and client is notified
-6. **If rejected**: Client is notified that the time is not available
+## Run
 
-## Quick Start
-
-### Prerequisites
-
-- Node.js 18+ or Bun runtime
-- Google account with Calendar API access
-- Telegram account
-
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd bunji
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Follow the [SETUP.md](./SETUP.md) guide for detailed configuration instructions
-
-4. Run the application:
-   ```bash
-   npm start
-   ```
-
-5. Open http://localhost:3000/book in your browser
-
-## Project Structure
-
-```
-bunji/
-├── index.js              # Main server with API endpoints
-├── database.js           # SQLite database operations
-├── calendar.js           # Google Calendar API integration
-├── telegram.js           # Telegram bot for approvals
-├── notifications.js      # Client notification system
-├── authorize.js          # Google OAuth authorization helper
-├── info.js               # System information utilities
-├── public/
-│   └── booking.html      # Booking form frontend
-├── config.example.json   # Example configuration file
-├── SETUP.md              # Detailed setup instructions
-└── README.md             # This file
+```bash
+npm install
+cp .env.example .env    # fill it in, see SETUP.md
+node --env-file=.env index.js
+npm test
 ```
 
-## API Endpoints
+## Layout
 
-### Appointment System
+| File | Contents |
+|---|---|
+| `scheduling.js` | Booking, cancellation and recurrence rules |
+| `app.js` | HTTP routes, sessions, permissions |
+| `google.js` | Google sign-in and Calendar |
+| `notify.js` | Notification channels (Telegram) |
+| `db.js`, `time.js` | SQLite schema, time zone conversion |
+| `public/` | Web interface |
 
-- `GET /` or `GET /book` - Appointment booking form
-- `POST /api/appointments` - Create a new appointment request
-- `GET /api/appointments` - Get all appointments
-- `GET /api/appointments/:id` - Get a specific appointment
+## Not built yet
 
-### System Information (Legacy)
-
-- `GET /memory` - System memory information
-- `GET /cpu` - System CPU information
-
-## Configuration
-
-Create a `config.json` file based on `config.example.json`:
-
-```json
-{
-  "telegram": {
-    "token": "YOUR_TELEGRAM_BOT_TOKEN",
-    "adminChatId": "YOUR_ADMIN_CHAT_ID"
-  },
-  "business": {
-    "name": "Your Business Name",
-    "email": "business@example.com",
-    "timezone": "UTC"
-  }
-}
-```
-
-See [SETUP.md](./SETUP.md) for detailed configuration instructions.
-
-## Technologies Used
-
-- **Runtime**: Bun / Node.js
-- **Database**: SQLite (better-sqlite3)
-- **Google Calendar**: googleapis
-- **Telegram Bot**: node-telegram-bot-api
-- **Frontend**: Vanilla HTML/CSS/JavaScript
-
-## Security
-
-- All sensitive files (`config.json`, `credentials.json`, `token.json`, `*.db`) are in `.gitignore`
-- OAuth 2.0 for Google Calendar authentication
-- Telegram bot token kept secure in configuration
-- Input validation on all API endpoints
-
-## Contributing
-
-This is a custom solution for individual business owners. Feel free to fork and adapt to your needs.
-
-## License
-
-ISC
-
-## Support
-
-For setup instructions, see [SETUP.md](./SETUP.md)
-
-For issues or questions, please open an issue on the repository.
+- WhatsApp notifications: add a channel in `notify.js`.
+- Prepayment with Bit or PayBox.

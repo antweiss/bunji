@@ -21,9 +21,11 @@ COPY --from=install /temp/prod/node_modules node_modules
 COPY --from=prerelease /usr/src/app/*.js ./
 COPY --from=prerelease /usr/src/app/public ./public
 COPY --from=prerelease /usr/src/app/package.json .
+ENV DATABASE_PATH=/data/clinic.db
 
 # run the app
 RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
+RUN mkdir /data && chown nodejs /data
 USER nodejs
 EXPOSE 3000/tcp
 ENTRYPOINT [ "node", "index.js" ]

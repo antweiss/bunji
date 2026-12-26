@@ -181,3 +181,7 @@ token.json
 appointments.db
 appointments.db-journal
 admin-settings.json
+
+# Clinic scheduler data
+data/
+*.db*
