@@ -39,8 +39,9 @@ but the booking itself does not change.
 
 The database holds your users and bookings, so it **must** be on persistent storage.
 
-- Railway: add a volume mounted at `/data`, set `DATABASE_PATH=/data/clinic.db`, and set `RAILWAY_RUN_UID=0`
-  so the app can write to the volume. The app will not start on Railway without `DATABASE_PATH`.
+- Railway: add a volume mounted at `/data` and set `RAILWAY_RUN_UID=0` so the app can write to it.
+  The image already sets `DATABASE_PATH=/data/clinic.db`. The app will not start on Railway unless the
+  database is on a volume.
 - Docker: `docker run -v clinic-data:/data --env-file .env -p 3000:3000 <image>`
 
 Run a single instance, and back up the database file regularly.

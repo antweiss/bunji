@@ -1,4 +1,4 @@
-import { join } from 'path';
+import { join, relative } from 'path';
 import { fileURLToPath } from 'url';
 import { createApp, ensureAdmins } from './app.js';
 import { openDatabase } from './db.js';
@@ -18,8 +18,13 @@ const config = {
 };
 
 const databasePath = env.DATABASE_PATH || join(root, 'data', 'clinic.db');
-if (env.RAILWAY_ENVIRONMENT && !env.DATABASE_PATH) {
-  throw new Error('Set DATABASE_PATH to a file on a persistent volume, or users and bookings will be lost.');
+// The Docker image always sets DATABASE_PATH, so check that a volume is really mounted there.
+if (env.RAILWAY_ENVIRONMENT) {
+  const mount = env.RAILWAY_VOLUME_MOUNT_PATH;
+  if (!mount || relative(mount, databasePath).startsWith('..')) {
+    throw new Error(`Attach a Railway volume that contains ${databasePath} (mount path /data), ` +
+      'or users and bookings will be lost.');
+  }
 }
 
 const db = openDatabase(databasePath);
