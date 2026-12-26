@@ -24,8 +24,7 @@ COPY --from=prerelease /usr/src/app/package.json .
 ENV DATABASE_PATH=/data/clinic.db
 
 # run the app
-RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
-RUN mkdir /data && chown nodejs /data
-USER nodejs
+# A mounted volume belongs to root, so hand it to the app user at startup and then drop root.
+RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001 -G nodejs
 EXPOSE 3000/tcp
-ENTRYPOINT [ "node", "index.js" ]
+ENTRYPOINT [ "sh", "-c", "mkdir -p /data && chown -R nodejs /data && exec su nodejs -s /bin/sh -c 'exec node index.js'" ]
