@@ -9,14 +9,13 @@ const TZ = 'Asia/Jerusalem';
 const NOW = zonedToUtc('2027-03-07', '07:00', TZ); // a Sunday, before opening
 const DATE = '2027-03-09';
 
-function setup({ connected = false, events = [], failing = false } = {}) {
+function setup({ connected = false } = {}) {
   const db = openDatabase(':memory:');
   const clock = { now: NOW };
   const sent = [];
   const written = new Map();
   const calendar = {
     isConnected: () => connected,
-    listEvents: async () => { if (failing) throw new Error('boom'); return events; },
     insert: async e => { written.set(e.id, e); return e.id; },
     remove: async id => { written.delete(id); }
   };
@@ -112,14 +111,13 @@ test('cancelling a series keeps the date that is less than 24 hours away', async
   assert.equal(scheduler.listBookings(dana).length, 1);
 });
 
-test('manual calendar events block the room; a calendar outage refuses bookings', async () => {
-  const events = [{ id: 'manual', start: zonedToUtc(DATE, '12:00', TZ), end: zonedToUtc(DATE, '13:00', TZ) }];
-  const { scheduler, dana } = setup({ connected: true, events });
-  await assert.rejects(scheduler.book(dana, slot('12:00')), fails('slot_taken'));
-  await assert.rejects(scheduler.book(dana, slot('13:00')), fails('slot_taken'));
-  await scheduler.book(dana, slot('13:10'));
-  const broken = setup({ connected: true, failing: true });
-  await assert.rejects(broken.scheduler.book(broken.dana, slot('10:00')), fails('calendar_unavailable'));
+test('the calendar is write-only: connecting it never blocks the room, and renters are invited', async () => {
+  // The fake calendar has no way to read events, so any attempt would fail this test.
+  const { scheduler, written, dana } = setup({ connected: true });
+  assert.ok((await scheduler.availableSlots(dana.id, DATE, 60)).includes('12:00'));
+  await scheduler.book(dana, slot('12:00'));
+  await scheduler.syncCalendar();
+  assert.deepEqual([...written.values()].map(e => e.attendee), ['dana@example.com']);
 });
 
 test('renters do not see who else booked', async () => {

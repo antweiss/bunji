@@ -2,7 +2,6 @@
 import { google } from 'googleapis';
 import { existsSync, readFileSync } from 'fs';
 import { settingsStore } from './db.js';
-import { zonedToUtc } from './time.js';
 
 const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 
@@ -28,10 +27,6 @@ export function createGoogle({ db, credentials, baseUrl, calendarId = 'primary' 
     auth.setCredentials({ refresh_token: settings.get('calendar_refresh_token') });
     return google.calendar({ version: 'v3', auth });
   };
-
-  const eventTime = (value, timeZone) => value.dateTime
-    ? Date.parse(value.dateTime)
-    : zonedToUtc(value.date, '00:00', timeZone); // all-day event
 
   return {
     configured: Boolean(credentials),
@@ -65,23 +60,6 @@ export function createGoogle({ db, credentials, baseUrl, calendarId = 'primary' 
         settings.delete('calendar_account');
       },
       account: () => settings.get('calendar_account'),
-
-      async listEvents(from, to) {
-        const events = [];
-        let pageToken;
-        do {
-          const { data } = await api().events.list({
-            calendarId, pageToken, singleEvents: true, maxResults: 2500,
-            timeMin: new Date(from).toISOString(), timeMax: new Date(to).toISOString()
-          });
-          for (const e of data.items || []) {
-            if (e.status === 'cancelled' || e.transparency === 'transparent') continue;
-            events.push({ id: e.id, start: eventTime(e.start, data.timeZone), end: eventTime(e.end, data.timeZone) });
-          }
-          pageToken = data.nextPageToken;
-        } while (pageToken);
-        return events;
-      },
 
       async insert({ id, summary, start, end, timeZone, attendee }) {
         const requestBody = {

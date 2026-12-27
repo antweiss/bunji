@@ -24,7 +24,7 @@ const TEXT = {
     errors: {
       slot_taken: 'That time is no longer available.', too_late_to_cancel: 'It is too late to cancel.',
       series_conflict: 'These dates are not available:', too_far_ahead: 'That date is too far ahead.',
-      invalid_recurrence: 'Choose between 2 and 26 times.', calendar_unavailable: 'The calendar cannot be reached. Try again shortly.',
+      invalid_recurrence: 'Choose between 2 and 26 times.',
       not_registered: 'This Google account is not registered. Ask the clinic manager to add you.',
       google_not_configured: 'Google sign-in has not been set up on the server.', login_failed: 'Sign-in failed. Try again.',
       calendar_permission: 'Calendar permission was not granted. Connect again and allow calendar access.',
@@ -59,7 +59,7 @@ const TEXT = {
     errors: {
       slot_taken: 'השעה הזו כבר לא פנויה.', too_late_to_cancel: 'מאוחר מדי לבטל.',
       series_conflict: 'התאריכים הבאים אינם פנויים:', too_far_ahead: 'התאריך רחוק מדי.',
-      invalid_recurrence: 'יש לבחור בין 2 ל-26 פעמים.', calendar_unavailable: 'אין גישה ליומן כרגע. נסו שוב בקרוב.',
+      invalid_recurrence: 'יש לבחור בין 2 ל-26 פעמים.',
       not_registered: 'חשבון Google הזה אינו רשום. בקשו ממנהל הקליניקה להוסיף אתכם.',
       google_not_configured: 'הכניסה עם Google לא הוגדרה בשרת.', login_failed: 'הכניסה נכשלה. נסו שוב.',
       calendar_permission: 'לא ניתנה הרשאה ליומן. התחברו שוב ואשרו גישה ליומן.',

@@ -44,26 +44,8 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
 
   // --- Google Calendar -------------------------------------------------------------------------
 
-  // Events added to the calendar by hand block the room. Our own events are already in the database.
-  async function externalBusy(from, to) {
-    if (!calendar.isConnected()) return [];
-    let events;
-    try {
-      events = await calendar.listEvents(from - gap, to + gap);
-    } catch (error) {
-      console.error('Calendar read failed:', error.message);
-      notifier.calendarProblem(error.message);
-      throw new BookingError('calendar_unavailable', 503); // never risk a double booking
-    }
-    const own = db.prepare('SELECT * FROM bookings WHERE calendar_event_id = ?');
-    return events.filter(event => {
-      const booking = own.get(event.id);
-      if (!booking) return true;
-      if (booking.status === 'cancelled') return false;
-      // Moved by hand in Google Calendar: block the new time as well.
-      return booking.start_ts !== event.start || booking.end_ts !== event.end;
-    }).map(event => ({ start_ts: event.start, end_ts: event.end, user_id: null }));
-  }
+  // The app only writes to the calendar. Availability comes from the app's own bookings, so nothing
+  // else in that calendar blocks the room or is shown to anyone.
 
   // All calendar writes go through one queue, so a failed or overlapping write is simply retried.
   let syncQueue = Promise.resolve();
@@ -156,7 +138,7 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
     checkDuration(duration);
     const bounds = dayBounds(date);
     if (!bounds || !withinAdvanceLimit(date)) return [];
-    const busy = [...internalBusy(bounds.open, bounds.close), ...await externalBusy(bounds.open, bounds.close)];
+    const busy = internalBusy(bounds.open, bounds.close);
     return freeStarts(date, duration, userId, busy).map(start => local(start).time);
   }
 
@@ -164,7 +146,7 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
     if (!isDate(date)) throw new BookingError('invalid_date');
     const from = zonedToUtc(date, '00:00', timeZone);
     const to = zonedToUtc(addDays(date, 1), '00:00', timeZone);
-    const busy = [...internalBusy(from, to), ...await externalBusy(from, to)];
+    const busy = internalBusy(from, to);
     return busy.filter(b => b.end_ts > from && b.start_ts < to)
       .sort((a, b) => a.start_ts - b.start_ts)
       .map(b => {
@@ -175,7 +157,7 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
           mine,
           pending: b.status === 'pending',
           // Renters see that the room is taken, not by whom.
-          name: viewer.role === 'admin' && b.user_id ? getUser(b.user_id).name : null
+          name: viewer.role === 'admin' ? getUser(b.user_id).name : null
         };
       });
   }
@@ -198,12 +180,10 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
 
   async function book(user, request) {
     const { date, duration, start } = parseRequest(request);
-    const end = start + duration * MINUTE;
-    const external = await externalBusy(start, end);
     // Check and insert in one synchronous transaction: two requests cannot take the same slot.
     const booking = db.transaction(() => {
       const bounds = dayBounds(date);
-      const busy = bounds ? [...internalBusy(bounds.open, bounds.close), ...external] : [];
+      const busy = bounds ? internalBusy(bounds.open, bounds.close) : [];
       if (!freeStarts(date, duration, user.id, busy).includes(start)) throw new BookingError('slot_taken', 409);
       return insertBooking(user.id, start, duration, 'confirmed');
     })();
@@ -252,7 +232,6 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
     // Same wall-clock time every week, also across daylight saving changes.
     const dates = Array.from({ length: occurrences }, (_, i) => addDays(date, i * 7 * intervalWeeks));
     const starts = dates.map(d => zonedToUtc(d, time, timeZone));
-    const external = await externalBusy(starts[0], starts.at(-1) + duration * MINUTE);
 
     const series = db.transaction(() => {
       const taken = dates.filter((d, i) => {
@@ -260,11 +239,10 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
         const end = start + duration * MINUTE;
         const bounds = dayBounds(d);
         if (!bounds || start < bounds.open || end > bounds.close) return true;
-        const busy = [...internalBusy(start, end), ...external];
+        const busy = internalBusy(start, end);
         // The first date must also be a start time the picker would offer.
         if (i === 0) {
-          return !freeStarts(d, duration, user.id, [...internalBusy(bounds.open, bounds.close), ...external])
-            .includes(start);
+          return !freeStarts(d, duration, user.id, internalBusy(bounds.open, bounds.close)).includes(start);
         }
         return conflicts(start, end, user.id, busy);
       });
@@ -297,14 +275,11 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
   async function approveSeries(id) {
     pendingSeries(id);
     const upcoming = () => seriesBookings(id).filter(b => b.status === 'pending' && b.start_ts > now());
-    const requested = upcoming();
-    if (!requested.length) throw new BookingError('series_expired', 409);
-    const external = await externalBusy(requested[0].start_ts, requested.at(-1).end_ts);
+    if (!upcoming().length) throw new BookingError('series_expired', 409);
 
     db.transaction(() => {
-      pendingSeries(id); // may have been decided while we were reading the calendar
       const taken = upcoming().filter(b => conflicts(b.start_ts, b.end_ts, b.user_id,
-        [...internalBusy(b.start_ts, b.end_ts, id), ...external]));
+        internalBusy(b.start_ts, b.end_ts, id)));
       if (taken.length) throw new BookingError('series_conflict', 409, taken.map(b => local(b.start_ts).date));
       db.prepare("UPDATE bookings SET status = 'confirmed' WHERE series_id = ? AND status = 'pending' AND start_ts > ?")
         .run(id, now());

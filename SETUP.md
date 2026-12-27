@@ -28,12 +28,13 @@ See `.env.example`. `ADMIN_EMAILS` (comma separated) are always administrators. 
 ## 4. First run
 
 1. Open `BASE_URL` and sign in with an `ADMIN_EMAILS` account.
-2. **Manage → Connect calendar.** A calendar used only for the clinic is best: any busy event in it blocks the room.
-   To use a secondary calendar, set `CALENDAR_ID`.
+2. **Manage → Connect calendar.** The app writes each booking there and invites the renter, so it appears in their
+   calendar too. It never reads the calendar. To keep bookings out of your own calendar, create a separate one
+   in Google Calendar and set `CALENDAR_ID` to its ID.
 3. Check the opening hours and add your renters.
 
-Cancel or move bookings in the app, not in Google Calendar. An event moved by hand blocks its new time,
-but the booking itself does not change.
+Cancel bookings in the app, not in Google Calendar: changes made in the calendar do not reach the app.
+To block the room yourself, book the time in the app.
 
 ## Hosting (Railway or Docker)
 
