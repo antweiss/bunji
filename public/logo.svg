@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7ecd4"/><stop offset="1" stop-color="#dcc08f"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="26" fill="url(#bg)"/>
+  <!-- glass -->
+  <path d="M37 25h46c0 19-13 27-17 35 4 8 17 16 17 35H37c0-19 13-27 17-35-4-8-17-16-17-35z" fill="#fff" fill-opacity=".62"/>
+  <!-- sand: what is left above, the falling stream, the pile below -->
+  <path d="M45 42h30c-3 7-11 11-15 17-4-6-12-10-15-17z" fill="#c48a3a"/>
+  <path d="M59 58h2v26h-2z" fill="#c48a3a"/>
+  <path d="M42 95c1-9 10-13 18-17 8 4 17 8 18 17z" fill="#c48a3a"/>
+  <path d="M37 25h46c0 19-13 27-17 35 4 8 17 16 17 35H37c0-19 13-27 17-35-4-8-17-16-17-35z" fill="none" stroke="#7a5424" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44 31c1 9 5 15 10 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <!-- caps -->
+  <rect x="30" y="17" width="60" height="9" rx="4.5" fill="#7a5424"/>
+  <rect x="30" y="94" width="60" height="9" rx="4.5" fill="#7a5424"/>
+</svg>

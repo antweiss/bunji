@@ -1,26 +1,32 @@
+/* Sand and glass */
+:root { --ink: #3d2f1d; --muted: #7b6a52; --amber: #8f5f22; --glass: rgba(255, 253, 248, .62); --edge: rgba(255, 255, 255, .85); }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, 'Segoe UI', Arial, sans-serif; background: #f4f5f9; color: #222; }
+body { margin: 0; min-height: 100vh; font-family: system-ui, 'Segoe UI', Arial, sans-serif; color: var(--ink); background: linear-gradient(160deg, #f8f0de 0%, #ecd9b3 55%, #d9bb85 100%) fixed; }
 main { max-width: 640px; margin: 0 auto; padding: 16px; }
 header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-header h1 { font-size: 20px; margin: 0; flex: 1; }
+header h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: .02em; }
+.logo { width: 40px; height: 40px; }
+header select { width: auto; margin: 0; }
 nav { display: flex; gap: 6px; margin: 12px 0; }
-nav button { flex: 1; }
-section { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px #0001; }
+nav button { flex: 1; min-width: 0; padding: 8px 4px; overflow-wrap: anywhere; }
+section { background: var(--glass); border: 1px solid var(--edge); border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: 0 8px 24px rgba(122, 84, 36, .14), inset 0 1px 0 #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 h2 { font-size: 16px; margin: 0 0 12px; }
-label { display: block; font-size: 13px; color: #555; margin-bottom: 10px; }
-input, select { display: block; width: 100%; margin-top: 4px; padding: 9px; font: inherit; border: 1px solid #ccd; border-radius: 8px; background: #fff; }
-input[type=checkbox] { display: inline; width: auto; margin-inline-end: 6px; }
-button, a.button { font: inherit; padding: 8px 14px; border: 0; border-radius: 8px; background: #e8eaf2; color: #222; cursor: pointer; text-decoration: none; display: inline-block; }
-button.primary, a.button.primary { background: #4c5fd5; color: #fff; }
-button.danger { background: #fbe4e4; color: #9b1c1c; }
+a { color: var(--amber); }
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+input, select { display: block; width: 100%; margin-top: 4px; padding: 9px; font: inherit; color: var(--ink); border: 1px solid #d8c29a; border-radius: 10px; background: rgba(255, 255, 255, .8); }
+input[type=checkbox] { display: inline; width: auto; margin-inline-end: 6px; accent-color: var(--amber); }
+button, a.button { font: inherit; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 10px; background: rgba(255, 255, 255, .55); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; box-shadow: 0 1px 3px rgba(122, 84, 36, .18); }
+button.primary, a.button.primary { background: linear-gradient(180deg, #a4702d, var(--amber)); border-color: #7a5424; color: #fff; }
+button.danger { background: rgba(255, 236, 230, .8); color: #943a20; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
-.row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+.row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(122, 84, 36, .14); flex-wrap: wrap; }
 .row > .grow { flex: 1; min-width: 150px; }
-.muted { color: #777; font-size: 13px; }
-.tag { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #fff3cd; color: #725500; }
-.tag.mine { background: #dfe7ff; color: #2a3a9e; }
-.message { padding: 10px 12px; border-radius: 8px; margin: 10px 0; background: #e3f5e8; color: #155724; }
-.message.error { background: #fbe4e4; color: #9b1c1c; }
+.muted { color: var(--muted); font-size: 13px; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #f6e2ae; color: #654708; }
+.tag.mine { background: #d8ecea; color: #1f5754; }
+.message { padding: 10px 12px; border-radius: 12px; margin: 10px 0; background: rgba(226, 242, 222, .9); color: #2a5b28; }
+.message.error { background: rgba(255, 228, 220, .92); color: #8e2f17; }
 .hours { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin-bottom: 12px; }
 .hours label { grid-column: 1 / -1; margin: 0; }
 .hours input[type=time] { margin: 0; min-width: 0; }

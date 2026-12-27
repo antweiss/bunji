@@ -38,6 +38,7 @@ test('permissions over HTTP', async t => {
     assert.equal(page.status, 200);
     assert.ok(!(await page.text()).includes('{{'));
   }
+  for (const path of ['/logo.svg', '/icon-180.png']) assert.equal((await call(path)).status, 200);
   assert.equal((await call('/api/bookings')).status, 401);
   assert.equal((await call('/memory')).status, 401);
   assert.equal((await signIn()).headers.get('location'), '/?error=not_registered');

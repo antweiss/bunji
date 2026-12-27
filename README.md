@@ -2,7 +2,7 @@
 
 Room scheduling for a shared clinic: invited renters sign in with Google and book time slots.
 Bookings are added to the clinic's Google Calendar and the manager is notified on Telegram.
-Hebrew and English.
+Hebrew, English and Russian.
 
 ## Rules
 

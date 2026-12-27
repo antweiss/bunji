@@ -6,6 +6,9 @@
   <meta name="application-name" content="{{name}}">
   <meta name="description" content="{{name}} - room booking for a shared clinic">
   <title>{{name}}</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <meta name="theme-color" content="#ecd9b3">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -13,9 +16,10 @@
     <!-- Readable without scripts; app.js replaces it. -->
     <main>
       <section>
-        <h1>{{name}}</h1>
+        <header><img class="logo" src="/logo.svg" alt=""><h1>{{name}}</h1></header>
         <p>{{name}} היא מערכת להזמנת חדר בקליניקה משותפת.</p>
         <p lang="en" dir="ltr">{{name}} is a room booking app for a shared clinic. Invited members sign in with Google to book and cancel time slots, and the clinic manager can sync bookings to the clinic's Google Calendar.</p>
+        <p lang="ru" dir="ltr">{{name}} — приложение для бронирования кабинета в общей клинике.</p>
         <p><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms of service</a></p>
       </section>
     </main>

@@ -4,11 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy policy - {{name}}</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <meta name="theme-color" content="#ecd9b3">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main>
-  <p><a href="/">{{name}}</a> · <a href="#english">English</a></p>
+  <p><a href="/">{{name}}</a> · <a href="#english">English</a> · <a href="#russian">Русский</a></p>
   <section>
     <h1>מדיניות פרטיות</h1>
     <p class="muted">עודכן לאחרונה: 27 בדצמבר 2026</p>
@@ -52,6 +55,28 @@
     <p>Data is kept as long as it is needed to run the clinic. You can ask to see, correct or delete your data.</p>
     <h2>Contact</h2>
     <p>{{contactEn}}</p>
+  </section>
+  <section id="russian" lang="ru" dir="ltr">
+    <h1>Политика конфиденциальности</h1>
+    <p class="muted">Обновлено: 27 декабря 2026</p>
+    <p>{{name}} — система бронирования кабинета в общей клинике для пользователей, приглашённых управляющим.</p>
+    <h2>Что мы храним</h2>
+    <ul>
+      <li>Данные, которые вводит управляющий: имя, email и, если указаны, телефон и ID чата в Telegram.</li>
+      <li>Ваши брони: время, статус и отмены.</li>
+      <li>При входе через Google приложение проверяет ваш подтверждённый email. Пароль нам не передаётся.</li>
+    </ul>
+    <h2>Google Календарь</h2>
+    <p>Управляющий может подключить календарь клиники. Приложение только создаёт и удаляет события для броней и приглашает на них арендатора. Другие события календаря оно не читает. Токен доступа хранится на сервере до отключения календаря.</p>
+    <p>Использование и передача информации, полученной из API Google, соответствуют <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, включая требования Limited Use.</p>
+    <h2>Передача данных</h2>
+    <p>Мы не продаём данные и не используем их для рекламы. Они передаются только для работы сервиса: в Google (событие в календаре с вашим именем и приглашение на ваш email), в Telegram (уведомления о бронях) и нашему хостинг-провайдеру Railway. Другие арендаторы видят, когда кабинет занят, но не кем. Администраторы видят все брони.</p>
+    <h2>Cookies</h2>
+    <p>Только cookies, необходимые для входа (до 14 дней), и выбранный язык в браузере. Рекламных и следящих cookies нет.</p>
+    <h2>Хранение и ваши права</h2>
+    <p>Данные хранятся, пока они нужны для работы клиники. Вы можете попросить показать, исправить или удалить ваши данные.</p>
+    <h2>Контакты</h2>
+    <p>{{contactRu}}</p>
   </section>
 </main>
 </body>

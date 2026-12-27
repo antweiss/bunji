@@ -12,7 +12,9 @@ const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
 const ASSETS = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
-  '/style.css': ['style.css', 'text/css; charset=utf-8']
+  '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/logo.svg': ['logo.svg', 'image/svg+xml'],
+  '/icon-180.png': ['icon-180.png', 'image/png']
 };
 // Public legal pages, linked from the Google consent screen.
 const LEGAL = { '/privacy': 'privacy.html', '/terms': 'terms.html' };
@@ -222,7 +224,8 @@ export function createApp({ db, scheduler, googleAuth, notifier, config }) {
       const values = {
         name: escapeHtml(config.clinicName || 'Clinic'),
         contactHe: link || 'פנו למנהל הקליניקה.',
-        contactEn: link || 'Contact the clinic manager.'
+        contactEn: link || 'Contact the clinic manager.',
+        contactRu: link || 'Обратитесь к управляющему клиникой.'
       };
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
       return res.end(readFileSync(join(PUBLIC, LEGAL[url.pathname]), 'utf8')

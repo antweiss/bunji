@@ -1,6 +1,6 @@
 const TEXT = {
   en: {
-    dir: 'ltr', otherLang: 'עברית', signIn: 'Sign in with Google', signInHint: 'Access is by invitation from the clinic manager.',
+    dir: 'ltr', locale: 'en-GB', label: 'English', signIn: 'Sign in with Google', signInHint: 'Access is by invitation from the clinic manager.',
     about: '{name} is a room booking app for a shared clinic. Members book and cancel time slots, and the manager can sync bookings to the clinic\'s Google Calendar.',
     logout: 'Log out', privacy: 'Privacy policy', terms: 'Terms of service', book: 'Book', mine: 'My bookings', admin: 'Manage', date: 'Date', duration: 'Duration', hours: 'hours',
     taken: 'Taken', takenNone: 'The room is free all day.', you: 'You', pending: 'Waiting for approval',
@@ -35,7 +35,7 @@ const TEXT = {
     }
   },
   he: {
-    dir: 'rtl', otherLang: 'English', signIn: 'כניסה עם Google', signInHint: 'הגישה בהזמנת מנהל הקליניקה בלבד.',
+    dir: 'rtl', locale: 'he-IL', label: 'עברית', signIn: 'כניסה עם Google', signInHint: 'הגישה בהזמנת מנהל הקליניקה בלבד.',
     about: '{name} היא מערכת להזמנת חדר בקליניקה משותפת. החברים מזמינים ומבטלים שעות, ומנהל הקליניקה יכול לסנכרן את ההזמנות ליומן Google.',
     logout: 'יציאה', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', book: 'הזמנה', mine: 'ההזמנות שלי', admin: 'ניהול', date: 'תאריך', duration: 'משך', hours: 'שעות',
     taken: 'תפוס', takenNone: 'החדר פנוי כל היום.', you: 'אני', pending: 'ממתין לאישור',
@@ -68,12 +68,48 @@ const TEXT = {
       already_decided: 'הבקשה כבר טופלה.', series_expired: 'כל המועדים שהתבקשו כבר עברו.',
       invalid_hours: 'שעת הסגירה חייבת להיות אחרי שעת הפתיחה.', default: 'משהו השתבש.'
     }
+  },
+  ru: {
+    dir: 'ltr', locale: 'ru-RU', label: 'Русский', signIn: 'Войти через Google', signInHint: 'Доступ только по приглашению управляющего клиникой.',
+    about: '{name} — приложение для бронирования кабинета в общей клинике. Участники бронируют и отменяют время, а управляющий может добавлять брони в Google Календарь клиники.',
+    logout: 'Выйти', privacy: 'Политика конфиденциальности', terms: 'Условия использования', book: 'Бронь', mine: 'Мои брони', admin: 'Управление',
+    date: 'Дата', duration: 'Длительность', hours: 'ч',
+    taken: 'Занято', takenNone: 'Кабинет свободен весь день.', you: 'Вы', pending: 'Ожидает подтверждения',
+    freeStarts: 'Свободное время начала', noSlots: 'На эту дату и длительность нет свободного времени.',
+    repeat: 'Повторять (нужно подтверждение)', every1: 'Каждую неделю', every2: 'Раз в две недели', times: 'Количество повторов',
+    confirmBook: 'Забронировать {date} в {time}, длительность {hours} ч?', confirmSeries: 'Отправить запрос: {date} в {time}, повторов: {times}?',
+    noCancel: 'До начала меньше {n} ч, поэтому отменить будет нельзя.',
+    booked: 'Забронировано.', requested: 'Запрос отправлен на подтверждение.', cancel: 'Отменить', cancelAll: 'Отменить серию',
+    confirmCancel: 'Отменить эту бронь?', confirmCancelAll: 'Отменить все даты серии, которые ещё можно отменить?',
+    cancelled: 'Отменено.', noBookings: 'Нет предстоящих броней.', recurring: 'Регулярная',
+    cancelRule: 'Бронь можно отменить не позднее чем за {n} ч до начала.',
+    requests: 'Запросы на регулярные брони', noRequests: 'Нет запросов.', approve: 'Подтвердить', reject: 'Отклонить',
+    allBookings: 'Все предстоящие брони', users: 'Пользователи', addUser: 'Добавить пользователя', editUser: 'Изменить пользователя', name: 'Имя',
+    email: 'Email аккаунта Google', phone: 'Телефон', telegram: 'ID чата в Telegram', isAdmin: 'Администратор', save: 'Сохранить',
+    edit: 'Изменить', deactivate: 'Отключить', activate: 'Включить', inactive: 'Отключён', saved: 'Сохранено.',
+    confirmDeactivate: 'Отключить пользователя {name}? Его брони останутся, пока вы их не отмените.',
+    openHours: 'Часы работы', calendar: 'Google Календарь', connected: 'Подключён: {account}',
+    notConnected: 'Не подключён. Брони сохраняются, но не добавляются в календарь.', connect: 'Подключить календарь',
+    disconnect: 'Отключить календарь', noTelegram: 'Telegram не настроен.',
+    days: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'],
+    errors: {
+      slot_taken: 'Это время уже занято.', too_late_to_cancel: 'Отменять уже поздно.',
+      series_conflict: 'Эти даты недоступны:', too_far_ahead: 'Эта дата слишком далеко.',
+      invalid_recurrence: 'Выберите от 2 до 26 повторов.',
+      not_registered: 'Этот аккаунт Google не зарегистрирован. Попросите управляющего добавить вас.',
+      google_not_configured: 'Вход через Google не настроен на сервере.', login_failed: 'Не удалось войти. Попробуйте ещё раз.',
+      calendar_permission: 'Нет разрешения на календарь. Подключите снова и разрешите доступ.',
+      user_exists: 'Пользователь с таким email уже есть.', invalid_user: 'Укажите имя и правильный email.',
+      protected_admin: 'Этот администратор задан на сервере, изменить его здесь нельзя.',
+      already_decided: 'Запрос уже обработан.', series_expired: 'Все запрошенные даты уже прошли.',
+      invalid_hours: 'Время закрытия должно быть позже времени открытия.', default: 'Что-то пошло не так.'
+    }
   }
 };
 
 const root = document.getElementById('root');
 const appName = document.querySelector('meta[name=application-name]').content;
-let lang = stored('lang') || (navigator.language.startsWith('he') ? 'he' : 'en');
+let lang = [stored('lang'), navigator.language.slice(0, 2)].find(code => Object.hasOwn(TEXT, code)) || 'en';
 let me = null;
 let tab = location.hash === '#admin' ? 'admin' : 'book';
 let message = null;
@@ -118,7 +154,7 @@ const errorText = error => {
   return Array.isArray(error.details) ? `${text} ${error.details.map(formatDate).join(', ')}` : text;
 };
 
-const formatDate = date => new Date(`${date}T12:00:00Z`).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB',
+const formatDate = date => new Date(`${date}T12:00:00Z`).toLocaleDateString(TEXT[lang].locale,
   { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 
 // Runs an action, shows the outcome and redraws.
@@ -134,9 +170,12 @@ async function act(action, success) {
 
 const banner = () => message && h('div', { class: message.error ? 'message error' : 'message', role: 'status' }, message.text);
 
-const languageButton = () => h('button', {
-  onclick: () => { lang = lang === 'he' ? 'en' : 'he'; stored('lang', lang); message = null; render(); }
-}, t('otherLang'));
+const languagePicker = () => h('select', {
+  'aria-label': 'Language / שפה / Язык',
+  onchange: e => { lang = e.target.value; stored('lang', lang); message = null; render(); }
+}, Object.entries(TEXT).map(([code, text]) => h('option', { value: code, selected: code === lang }, text.label)));
+
+const logo = () => h('img', { class: 'logo', src: '/logo.svg', alt: '' });
 
 async function render() {
   const current = ++renderCount;
@@ -156,9 +195,10 @@ async function render() {
   const tabs = ['book', 'mine', ...(me.user.role === 'admin' ? ['admin'] : [])];
   root.replaceChildren(h('main', {},
     h('header', {},
+      logo(),
       h('h1', {}, me.clinicName),
       h('span', { class: 'muted' }, me.user.name),
-      languageButton(),
+      languagePicker(),
       h('button', { onclick: async () => { await api('/api/logout', 'POST'); me = null; render(); } }, t('logout'))),
     h('nav', {}, tabs.map(name => h('button', {
       class: name === tab ? 'primary' : '',
@@ -171,7 +211,7 @@ async function render() {
 function loginView() {
   return h('main', {},
     h('section', {},
-      h('header', {}, h('h1', {}, appName), languageButton()),
+      h('header', {}, logo(), h('h1', {}, appName), languagePicker()),
       h('p', {}, t('about', { name: appName })),
       banner(),
       h('p', {}, h('a', { class: 'button primary', href: '/auth/google' }, t('signIn'))),
