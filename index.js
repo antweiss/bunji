@@ -13,6 +13,7 @@ const port = env.PORT || 3000;
 const config = {
   baseUrl: (env.BASE_URL || `http://localhost:${port}`).replace(/\/$/, ''),
   clinicName: env.CLINIC_NAME || 'Clinic',
+  contactEmail: env.CONTACT_EMAIL,
   timeZone: env.CLINIC_TIMEZONE || 'Asia/Jerusalem',
   adminEmails: (env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
 };

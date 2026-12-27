@@ -1,7 +1,7 @@
 const TEXT = {
   en: {
     dir: 'ltr', otherLang: 'עברית', signIn: 'Sign in with Google', signInHint: 'Access is by invitation from the clinic manager.',
-    logout: 'Log out', book: 'Book', mine: 'My bookings', admin: 'Manage', date: 'Date', duration: 'Duration', hours: 'hours',
+    logout: 'Log out', privacy: 'Privacy policy', terms: 'Terms of service', book: 'Book', mine: 'My bookings', admin: 'Manage', date: 'Date', duration: 'Duration', hours: 'hours',
     taken: 'Taken', takenNone: 'The room is free all day.', you: 'You', pending: 'Waiting for approval',
     freeStarts: 'Available start times', noSlots: 'No free times for this date and duration.',
     repeat: 'Repeat (needs approval)', every1: 'Every week', every2: 'Every 2 weeks', times: 'Number of times',
@@ -35,7 +35,7 @@ const TEXT = {
   },
   he: {
     dir: 'rtl', otherLang: 'English', signIn: 'כניסה עם Google', signInHint: 'הגישה בהזמנת מנהל הקליניקה בלבד.',
-    logout: 'יציאה', book: 'הזמנה', mine: 'ההזמנות שלי', admin: 'ניהול', date: 'תאריך', duration: 'משך', hours: 'שעות',
+    logout: 'יציאה', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', book: 'הזמנה', mine: 'ההזמנות שלי', admin: 'ניהול', date: 'תאריך', duration: 'משך', hours: 'שעות',
     taken: 'תפוס', takenNone: 'החדר פנוי כל היום.', you: 'אני', pending: 'ממתין לאישור',
     freeStarts: 'שעות התחלה פנויות', noSlots: 'אין שעות פנויות בתאריך ובמשך שנבחרו.',
     repeat: 'הזמנה קבועה (דורשת אישור)', every1: 'כל שבוע', every2: 'כל שבועיים', times: 'מספר פעמים',
@@ -171,7 +171,8 @@ function loginView() {
       h('header', {}, h('h1', {}, 'Clinic scheduler'), languageButton()),
       banner(),
       h('p', {}, h('a', { class: 'button primary', href: '/auth/google' }, t('signIn'))),
-      h('p', { class: 'muted' }, t('signInHint'))));
+      h('p', { class: 'muted' }, t('signInHint')),
+      h('p', { class: 'muted' }, h('a', { href: '/privacy' }, t('privacy')), ' · ', h('a', { href: '/terms' }, t('terms')))));
 }
 
 async function bookView() {

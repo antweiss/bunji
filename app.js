@@ -14,6 +14,9 @@ const ASSETS = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8']
 };
+// Public legal pages, linked from the Google consent screen.
+const LEGAL = { '/privacy': 'privacy.html', '/terms': 'terms.html' };
+const escapeHtml = value => String(value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const SESSION_DAYS = 14;
 const hash = value => createHash('sha256').update(value).digest('hex');
 
@@ -209,6 +212,18 @@ export function createApp({ db, scheduler, googleAuth, notifier, config }) {
         'X-Content-Type-Options': 'nosniff'
       });
       return res.end(readFileSync(join(PUBLIC, file)));
+    }
+    if (req.method === 'GET' && Object.hasOwn(LEGAL, url.pathname)) {
+      const email = config.contactEmail && escapeHtml(config.contactEmail);
+      const link = email && `<a href="mailto:${email}">${email}</a>`;
+      const values = {
+        name: escapeHtml(config.clinicName || 'Clinic'),
+        contactHe: link || 'פנו למנהל הקליניקה.',
+        contactEn: link || 'Contact the clinic manager.'
+      };
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(readFileSync(join(PUBLIC, LEGAL[url.pathname]), 'utf8')
+        .replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]));
     }
     if (req.method === 'GET' && url.pathname === '/auth/google') return startOAuth(res, 'login');
     if (req.method === 'GET' && url.pathname === '/auth/google/calendar') {

@@ -33,6 +33,11 @@ test('permissions over HTTP', async t => {
     return call(`/auth/google/callback?code=x&state=${state}`, `oauth_state=${state}`);
   };
 
+  for (const path of ['/privacy', '/terms']) {
+    const page = await call(path);
+    assert.equal(page.status, 200);
+    assert.ok(!(await page.text()).includes('{{'));
+  }
   assert.equal((await call('/api/bookings')).status, 401);
   assert.equal((await call('/memory')).status, 401);
   assert.equal((await signIn()).headers.get('location'), '/?error=not_registered');
