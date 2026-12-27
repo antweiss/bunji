@@ -50,6 +50,7 @@ scheduler.syncCalendar();
 setInterval(() => scheduler.syncCalendar(), 10 * 60 * 1000).unref();
 
 createApp({ db, scheduler, googleAuth, notifier, config }).listen(port, '0.0.0.0', () => {
+  console.log(`Listening on port ${port} - set the domain target port to ${port}`);
   console.log(`Clinic scheduler on ${config.baseUrl} (database: ${databasePath})`);
   if (!config.adminEmails.length) console.warn('ADMIN_EMAILS is not set: no one can become admin.');
   if (!googleAuth.configured) console.warn('Google credentials missing: no one can sign in.');
