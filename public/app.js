@@ -1,6 +1,7 @@
 const TEXT = {
   en: {
     dir: 'ltr', otherLang: 'עברית', signIn: 'Sign in with Google', signInHint: 'Access is by invitation from the clinic manager.',
+    about: '{name} is a room booking app for a shared clinic. Members book and cancel time slots, and the manager can sync bookings to the clinic\'s Google Calendar.',
     logout: 'Log out', privacy: 'Privacy policy', terms: 'Terms of service', book: 'Book', mine: 'My bookings', admin: 'Manage', date: 'Date', duration: 'Duration', hours: 'hours',
     taken: 'Taken', takenNone: 'The room is free all day.', you: 'You', pending: 'Waiting for approval',
     freeStarts: 'Available start times', noSlots: 'No free times for this date and duration.',
@@ -35,6 +36,7 @@ const TEXT = {
   },
   he: {
     dir: 'rtl', otherLang: 'English', signIn: 'כניסה עם Google', signInHint: 'הגישה בהזמנת מנהל הקליניקה בלבד.',
+    about: '{name} היא מערכת להזמנת חדר בקליניקה משותפת. החברים מזמינים ומבטלים שעות, ומנהל הקליניקה יכול לסנכרן את ההזמנות ליומן Google.',
     logout: 'יציאה', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', book: 'הזמנה', mine: 'ההזמנות שלי', admin: 'ניהול', date: 'תאריך', duration: 'משך', hours: 'שעות',
     taken: 'תפוס', takenNone: 'החדר פנוי כל היום.', you: 'אני', pending: 'ממתין לאישור',
     freeStarts: 'שעות התחלה פנויות', noSlots: 'אין שעות פנויות בתאריך ובמשך שנבחרו.',
@@ -70,6 +72,7 @@ const TEXT = {
 };
 
 const root = document.getElementById('root');
+const appName = document.querySelector('meta[name=application-name]').content;
 let lang = stored('lang') || (navigator.language.startsWith('he') ? 'he' : 'en');
 let me = null;
 let tab = location.hash === '#admin' ? 'admin' : 'book';
@@ -86,7 +89,7 @@ function stored(key, value) {
 }
 
 const t = (key, values = {}) => Object.entries(values)
-  .reduce((text, [k, v]) => text.replace(`{${k}}`, v), TEXT[lang][key]);
+  .reduce((text, [k, v]) => text.replaceAll(`{${k}}`, v), TEXT[lang][key]);
 
 // Builds DOM nodes; all user-provided strings are inserted as text, never as HTML.
 function h(tag, attrs = {}, ...children) {
@@ -168,7 +171,8 @@ async function render() {
 function loginView() {
   return h('main', {},
     h('section', {},
-      h('header', {}, h('h1', {}, 'Clinic scheduler'), languageButton()),
+      h('header', {}, h('h1', {}, appName), languageButton()),
+      h('p', {}, t('about', { name: appName })),
       banner(),
       h('p', {}, h('a', { class: 'button primary', href: '/auth/google' }, t('signIn'))),
       h('p', { class: 'muted' }, t('signInHint')),

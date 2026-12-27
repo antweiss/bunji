@@ -211,7 +211,10 @@ export function createApp({ db, scheduler, googleAuth, notifier, config }) {
         'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
         'X-Content-Type-Options': 'nosniff'
       });
-      return res.end(readFileSync(join(PUBLIC, file)));
+      // The home page carries the app name, which must match the one on the Google consent screen.
+      return res.end(file === 'index.html'
+        ? readFileSync(join(PUBLIC, file), 'utf8').replaceAll('{{name}}', escapeHtml(config.clinicName || 'Clinic'))
+        : readFileSync(join(PUBLIC, file)));
     }
     if (req.method === 'GET' && Object.hasOwn(LEGAL, url.pathname)) {
       const email = config.contactEmail && escapeHtml(config.contactEmail);
