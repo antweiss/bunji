@@ -38,6 +38,7 @@ export function openDatabase(path) {
       duration INTEGER NOT NULL,
       interval_weeks INTEGER NOT NULL,
       occurrences INTEGER NOT NULL,
+      blocked INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
       created_at INTEGER NOT NULL
     );
@@ -49,11 +50,18 @@ export function openDatabase(path) {
       end_ts INTEGER NOT NULL,
       status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'cancelled', 'rejected')),
       calendar_event_id TEXT,
+      blocked INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_bookings_time ON bookings(start_ts, end_ts);
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  // Columns added after the first release.
+  for (const table of ['series', 'bookings']) {
+    if (!db.pragma(`table_info(${table})`).some(column => column.name === 'blocked')) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0`);
+    }
+  }
   return db;
 }
 

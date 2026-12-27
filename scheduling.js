@@ -78,11 +78,11 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
       await attempt(async () => {
         const eventId = await calendar.insert({
           id: b.id.replaceAll('-', ''), // fixed id, so a retry cannot create a duplicate
-          summary: `Clinic: ${user.name}`,
+          summary: b.blocked ? 'Clinic: not available' : `Clinic: ${user.name}`,
           start: b.start_ts,
           end: b.end_ts,
           timeZone,
-          attendee: user.email
+          attendee: b.blocked ? null : user.email
         });
         db.prepare('UPDATE bookings SET calendar_event_id = ? WHERE id = ?').run(eventId, b.id);
       });
@@ -98,9 +98,11 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
       AND (? IS NULL OR series_id IS NOT ?)`).all(from - gap, to + gap, ignoreSeries, ignoreSeries);
   }
 
-  // The break applies between different renters only.
-  const conflicts = (start, end, userId, busy) => busy.some(b => {
-    const pad = b.user_id === userId ? 0 : gap;
+  // The break applies between different renters only; a blocked time is not a renter.
+  const padding = (booking, userId, block) => block || booking.blocked || booking.user_id === userId ? 0 : gap;
+
+  const conflicts = (start, end, userId, busy, block = false) => busy.some(b => {
+    const pad = padding(b, userId, block);
     return start < b.end_ts + pad && end + pad > b.start_ts;
   });
 
@@ -117,29 +119,41 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
     }
   }
 
-  // Start times are every 30 minutes from opening, plus "right after the break" following another renter.
-  function freeStarts(date, duration, userId, busy) {
+  // Start times are every 30 minutes from opening, plus right after an earlier booking (and its break).
+  function freeStarts(date, duration, userId, busy, block = false) {
     const bounds = dayBounds(date);
     if (!bounds) return [];
     const starts = new Set();
     for (let t = bounds.open; t < bounds.close; t += RULES.startStep * MINUTE) starts.add(t);
     for (const b of busy) {
-      if (b.user_id !== userId && b.end_ts + gap >= bounds.open) starts.add(b.end_ts + gap);
+      const next = b.end_ts + padding(b, userId, block);
+      if (next >= bounds.open) starts.add(next);
     }
     const length = duration * MINUTE;
     return [...starts].sort((a, b) => a - b).filter(start =>
-      start > now() && start + length <= bounds.close && !conflicts(start, start + length, userId, busy));
+      start > now() && start + length <= bounds.close && !conflicts(start, start + length, userId, busy, block));
   }
 
   const withinAdvanceLimit = date => date <= addDays(local(now()).date, RULES.maxAdvanceDays);
 
-  async function availableSlots(userId, date, duration) {
+  // Who a booking is for. Only an admin may book for someone else or block a time.
+  function target(actor, { userId, block }) {
+    if ((userId && userId !== actor.id) || block) {
+      if (actor.role !== 'admin') throw new BookingError('forbidden', 403);
+    }
+    const owner = block || !userId ? actor : getUser(userId);
+    if (!owner || owner.active === 0) throw new BookingError('invalid_user');
+    return { owner, block: Boolean(block) };
+  }
+
+  async function availableSlots(actor, date, duration, options = {}) {
+    const { owner, block } = target(actor, options);
     if (!isDate(date)) throw new BookingError('invalid_date');
     checkDuration(duration);
     const bounds = dayBounds(date);
     if (!bounds || !withinAdvanceLimit(date)) return [];
     const busy = internalBusy(bounds.open, bounds.close);
-    return freeStarts(date, duration, userId, busy).map(start => local(start).time);
+    return freeStarts(date, duration, owner.id, busy, block).map(start => local(start).time);
   }
 
   async function daySchedule(viewer, date) {
@@ -150,22 +164,24 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
     return busy.filter(b => b.end_ts > from && b.start_ts < to)
       .sort((a, b) => a.start_ts - b.start_ts)
       .map(b => {
-        const mine = b.user_id === viewer.id;
+        const mine = !b.blocked && b.user_id === viewer.id;
         return {
           start: local(b.start_ts).time,
           end: local(b.end_ts).time,
           mine,
           pending: b.status === 'pending',
+          blocked: Boolean(b.blocked),
           // Renters see that the room is taken, not by whom.
-          name: viewer.role === 'admin' ? getUser(b.user_id).name : null
+          name: viewer.role === 'admin' && !b.blocked ? getUser(b.user_id).name : null
         };
       });
   }
 
-  function insertBooking(userId, start, duration, status, seriesId = null) {
+  function insertBooking(userId, start, duration, status, { seriesId = null, block = false } = {}) {
     const id = randomUUID();
-    db.prepare(`INSERT INTO bookings (id, user_id, series_id, start_ts, end_ts, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(id, userId, seriesId, start, start + duration * MINUTE, status, now());
+    db.prepare(`INSERT INTO bookings (id, user_id, series_id, start_ts, end_ts, status, blocked, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, userId, seriesId, start, start + duration * MINUTE, status, block ? 1 : 0, now());
     return getBooking(id);
   }
 
@@ -178,18 +194,22 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
 
   // --- Single bookings (confirmed immediately) -------------------------------------------------
 
-  async function book(user, request) {
+  async function book(actor, request) {
+    const { owner, block } = target(actor, request);
     const { date, duration, start } = parseRequest(request);
     // Check and insert in one synchronous transaction: two requests cannot take the same slot.
     const booking = db.transaction(() => {
       const bounds = dayBounds(date);
       const busy = bounds ? internalBusy(bounds.open, bounds.close) : [];
-      if (!freeStarts(date, duration, user.id, busy).includes(start)) throw new BookingError('slot_taken', 409);
-      return insertBooking(user.id, start, duration, 'confirmed');
+      if (!freeStarts(date, duration, owner.id, busy, block).includes(start)) throw new BookingError('slot_taken', 409);
+      return insertBooking(owner.id, start, duration, 'confirmed', { block });
     })();
     syncCalendar();
-    notifier.admin(`📅 New booking\n${user.name}\n${when(booking)}`);
-    notifier.user(user, `✅ Your booking is confirmed: ${when(booking)}`);
+    if (!block) {
+      const by = owner.id === actor.id ? '' : ` (added by ${actor.name})`;
+      notifier.admin(`📅 New booking\n${owner.name}${by}\n${when(booking)}`);
+      notifier.user(owner, `✅ Your booking is confirmed: ${when(booking)}`);
+    }
     return booking;
   }
 
@@ -208,6 +228,7 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
     db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(id);
     closeSeriesIfEmpty(booking.series_id);
     syncCalendar();
+    if (booking.blocked) return;
     const owner = getUser(booking.user_id);
     notifier.admin(`🗑️ Booking cancelled by ${actor.name}\n${owner.name}\n${when(booking)}`);
     notifier.user(owner, `🗑️ Booking cancelled: ${when(booking)}`);
@@ -222,7 +243,10 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
 
   // --- Recurring bookings (need admin approval) ------------------------------------------------
 
-  async function requestSeries(user, request) {
+  // A renter's request waits for approval; one made by an admin is approved as it is made.
+  async function requestSeries(actor, request) {
+    const { owner: user, block } = target(actor, request);
+    const approved = actor.role === 'admin';
     const { date, time, duration } = parseRequest(request);
     const { intervalWeeks, occurrences } = request;
     if (![1, 2].includes(intervalWeeks) || !Number.isInteger(occurrences) ||
@@ -242,20 +266,30 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
         const busy = internalBusy(start, end);
         // The first date must also be a start time the picker would offer.
         if (i === 0) {
-          return !freeStarts(d, duration, user.id, internalBusy(bounds.open, bounds.close)).includes(start);
+          return !freeStarts(d, duration, user.id, internalBusy(bounds.open, bounds.close), block).includes(start);
         }
-        return conflicts(start, end, user.id, busy);
+        return conflicts(start, end, user.id, busy, block);
       });
       if (taken.length) throw new BookingError('series_conflict', 409, taken);
 
       const id = randomUUID();
       db.prepare(`INSERT INTO series (id, user_id, start_date, start_time, duration, interval_weeks, occurrences,
-        status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`)
-        .run(id, user.id, date, time, duration, intervalWeeks, occurrences, now());
+        status, blocked, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(id, user.id, date, time, duration, intervalWeeks, occurrences,
+          approved ? 'approved' : 'pending', block ? 1 : 0, now());
       // Pending occurrences hold their slots until the admin decides.
-      for (const start of starts) insertBooking(user.id, start, duration, 'pending', id);
+      const status = approved ? 'confirmed' : 'pending';
+      for (const start of starts) insertBooking(user.id, start, duration, status, { seriesId: id, block });
       return getSeries(id);
     })();
+
+    if (approved) {
+      syncCalendar();
+      if (!block && user.id !== actor.id) {
+        notifier.user(user, `✅ A recurring booking was added for you: from ${date} at ${time}, ${occurrences} times`);
+      }
+      return series;
+    }
 
     const every = intervalWeeks === 1 ? 'every week' : 'every 2 weeks';
     notifier.admin(
@@ -318,6 +352,7 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
       db.prepare("UPDATE series SET status = 'cancelled' WHERE id = ?").run(id);
     })();
     syncCalendar();
+    if (series.blocked) return { cancelled: cancellable.length };
     const owner = getUser(series.user_id);
     notifier.admin(`🗑️ Recurring booking cancelled by ${actor.name}\n${owner.name}\n` +
       `${cancellable.length} upcoming dates, from ${when(cancellable[0])}`);
@@ -331,11 +366,13 @@ export function createScheduler({ db, calendar, notifier, timeZone, now = Date.n
     const everyone = all && actor.role === 'admin' ? 1 : 0;
     return db.prepare(`SELECT b.*, u.name AS user_name FROM bookings b JOIN users u ON u.id = b.user_id
       WHERE b.status IN ('pending', 'confirmed') AND b.end_ts > ? AND (? = 1 OR b.user_id = ?)
-      ORDER BY b.start_ts`).all(now(), everyone, actor.id)
+      AND (? = 1 OR b.blocked = 0)
+      ORDER BY b.start_ts`).all(now(), everyone, actor.id, everyone)
       .map(b => ({
         id: b.id,
         seriesId: b.series_id,
-        userName: b.user_name,
+        userName: b.blocked ? null : b.user_name,
+        blocked: Boolean(b.blocked),
         date: local(b.start_ts).date,
         start: local(b.start_ts).time,
         end: local(b.end_ts).time,

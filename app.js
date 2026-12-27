@@ -108,7 +108,8 @@ export function createApp({ db, scheduler, googleAuth, notifier, config }) {
       rules: RULES
     })],
     ['GET', /^\/api\/slots$/, 'user', async ({ user, url }) => ({
-      slots: await scheduler.availableSlots(user.id, url.searchParams.get('date'), Number(url.searchParams.get('duration')))
+      slots: await scheduler.availableSlots(user, url.searchParams.get('date'), Number(url.searchParams.get('duration')),
+        { userId: url.searchParams.get('for'), block: url.searchParams.get('block') === '1' })
     })],
     ['GET', /^\/api\/schedule$/, 'user', async ({ user, url }) => ({
       busy: await scheduler.daySchedule(user, url.searchParams.get('date'))

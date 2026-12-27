@@ -2,6 +2,8 @@ const TEXT = {
   en: {
     dir: 'ltr', locale: 'en-GB', label: 'English', signIn: 'Sign in with Google', signInHint: 'Access is by invitation from the clinic manager.',
     about: '{name} is a room booking app for a shared clinic. Members book and cancel time slots, and the manager can sync bookings to the clinic\'s Google Calendar.',
+    bookFor: 'Book for', myself: 'Myself', blockOption: 'Block (not available)', blocked: 'Blocked', blockedDone: 'Blocked.', repeatPlain: 'Repeat',
+    confirmBlock: 'Block {date} at {time} for {hours} hours?', confirmBlockSeries: 'Block {date} at {time}, {times} times?',
     logout: 'Log out', privacy: 'Privacy policy', terms: 'Terms of service', book: 'Book', mine: 'My bookings', admin: 'Manage', date: 'Date', duration: 'Duration', hours: 'hours',
     taken: 'Taken', takenNone: 'The room is free all day.', you: 'You', pending: 'Waiting for approval',
     freeStarts: 'Available start times', noSlots: 'No free times for this date and duration.',
@@ -37,6 +39,8 @@ const TEXT = {
   he: {
     dir: 'rtl', locale: 'he-IL', label: 'עברית', signIn: 'כניסה עם Google', signInHint: 'הגישה בהזמנת מנהל הקליניקה בלבד.',
     about: '{name} היא מערכת להזמנת חדר בקליניקה משותפת. החברים מזמינים ומבטלים שעות, ומנהל הקליניקה יכול לסנכרן את ההזמנות ליומן Google.',
+    bookFor: 'הזמנה עבור', myself: 'עצמי', blockOption: 'חסימה (לא זמין)', blocked: 'חסום', blockedDone: 'נחסם.', repeatPlain: 'הזמנה קבועה',
+    confirmBlock: 'לחסום את {date} בשעה {time} ל-{hours} שעות?', confirmBlockSeries: 'לחסום את {date} בשעה {time}, {times} פעמים?',
     logout: 'יציאה', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', book: 'הזמנה', mine: 'ההזמנות שלי', admin: 'ניהול', date: 'תאריך', duration: 'משך', hours: 'שעות',
     taken: 'תפוס', takenNone: 'החדר פנוי כל היום.', you: 'אני', pending: 'ממתין לאישור',
     freeStarts: 'שעות התחלה פנויות', noSlots: 'אין שעות פנויות בתאריך ובמשך שנבחרו.',
@@ -72,6 +76,8 @@ const TEXT = {
   ru: {
     dir: 'ltr', locale: 'ru-RU', label: 'Русский', signIn: 'Войти через Google', signInHint: 'Доступ только по приглашению управляющего клиникой.',
     about: '{name} — приложение для бронирования кабинета в общей клинике. Участники бронируют и отменяют время, а управляющий может добавлять брони в Google Календарь клиники.',
+    bookFor: 'Для кого', myself: 'Для себя', blockOption: 'Заблокировать (недоступно)', blocked: 'Недоступно', blockedDone: 'Заблокировано.', repeatPlain: 'Повторять',
+    confirmBlock: 'Заблокировать {date} в {time} на {hours} ч?', confirmBlockSeries: 'Заблокировать {date} в {time}, повторов: {times}?',
     logout: 'Выйти', privacy: 'Политика конфиденциальности', terms: 'Условия использования', book: 'Бронь', mine: 'Мои брони', admin: 'Управление',
     date: 'Дата', duration: 'Длительность', hours: 'ч',
     taken: 'Занято', takenNone: 'Кабинет свободен весь день.', you: 'Вы', pending: 'Ожидает подтверждения',
@@ -115,7 +121,7 @@ let tab = location.hash === '#admin' ? 'admin' : 'book';
 let message = null;
 let editing = null;
 let renderCount = 0;
-const form = { date: null, duration: 60, repeat: false, intervalWeeks: 1, occurrences: 8 };
+const form = { date: null, duration: 60, target: '', repeat: false, intervalWeeks: 1, occurrences: 8 };
 
 function stored(key, value) {
   try {
@@ -222,37 +228,57 @@ function loginView() {
 async function bookView() {
   form.date ||= me.today;
   const { rules } = me;
+  const isAdmin = me.user.role === 'admin';
+  const people = isAdmin
+    ? (await api('/api/admin/users')).filter(u => u.active && u.id !== me.user.id)
+    : [];
+  if (form.target !== 'block' && !people.some(u => u.id === form.target)) form.target = '';
+  const block = form.target === 'block';
+  const person = people.find(u => u.id === form.target);
+  const who = block ? { block: true } : person ? { userId: person.id } : {};
+  const query = block ? '&block=1' : person ? `&for=${person.id}` : '';
   const [schedule, available] = await Promise.all([
     api(`/api/schedule?date=${form.date}`),
-    api(`/api/slots?date=${form.date}&duration=${form.duration}`)
+    api(`/api/slots?date=${form.date}&duration=${form.duration}${query}`)
   ]);
   const durations = [];
   for (let d = rules.minDuration; d <= 8 * 60; d += rules.durationStep) durations.push(d);
   const update = (key, value) => { form[key] = value; message = null; render(); };
 
   const submit = time => {
-    const request = { date: form.date, time, duration: form.duration };
+    const request = { date: form.date, time, duration: form.duration, ...who };
     const values = { date: formatDate(form.date), time, hours: form.duration / 60, times: form.occurrences };
     if (form.repeat) {
-      if (!confirm(t('confirmSeries', values))) return;
+      const question = block ? 'confirmBlockSeries' : 'confirmSeries';
+      const name = person ? `\n${person.name}` : '';
+      if (!confirm(t(question, values) + name)) return;
       return act(() => api('/api/series', 'POST',
-        { ...request, intervalWeeks: form.intervalWeeks, occurrences: form.occurrences }), t('requested'));
+        { ...request, intervalWeeks: form.intervalWeeks, occurrences: form.occurrences }),
+      isAdmin ? t(block ? 'blockedDone' : 'booked') : t('requested'));
     }
     // Compared as wall-clock times; good enough for a warning (the server enforces the rule).
     const hoursAway = (new Date(`${form.date}T${time}`) - Date.now()) / 3_600_000;
-    const warning = hoursAway < rules.cancelNoticeHours ? `\n${t('noCancel', { n: rules.cancelNoticeHours })}` : '';
-    if (!confirm(t('confirmBook', values) + warning)) return;
+    if (block) {
+      if (!confirm(t('confirmBlock', values))) return;
+      return act(() => api('/api/bookings', 'POST', request), t('blockedDone'));
+    }
+    const warning = !isAdmin && hoursAway < rules.cancelNoticeHours ? `\n${t('noCancel', { n: rules.cancelNoticeHours })}` : '';
+    if (!confirm(t('confirmBook', values) + (person ? `\n${person.name}` : '') + warning)) return;
     return act(() => api('/api/bookings', 'POST', request), t('booked'));
   };
 
   return [
     h('section', {},
+      isAdmin && h('label', {}, t('bookFor'), h('select', { onchange: e => update('target', e.target.value) },
+        h('option', { value: '' }, t('myself')),
+        people.map(u => h('option', { value: u.id, selected: u.id === form.target }, u.name)),
+        h('option', { value: 'block', selected: block }, t('blockOption')))),
       h('label', {}, t('date'), h('input', {
         type: 'date', value: form.date, min: me.today, onchange: e => e.target.value && update('date', e.target.value)
       })),
       h('label', {}, t('duration'), h('select', { onchange: e => update('duration', Number(e.target.value)) },
         durations.map(d => h('option', { value: d, selected: d === form.duration }, `${d / 60} ${t('hours')}`)))),
-      h('label', {}, h('input', { type: 'checkbox', checked: form.repeat, onchange: e => update('repeat', e.target.checked) }), t('repeat')),
+      h('label', {}, h('input', { type: 'checkbox', checked: form.repeat, onchange: e => update('repeat', e.target.checked) }), t(isAdmin ? 'repeatPlain' : 'repeat')),
       form.repeat && h('label', {}, h('select', { onchange: e => update('intervalWeeks', Number(e.target.value)) },
         [1, 2].map(n => h('option', { value: n, selected: n === form.intervalWeeks }, t(`every${n}`))))),
       form.repeat && h('label', {}, t('times'), h('input', {
@@ -270,6 +296,7 @@ async function bookView() {
         ? schedule.busy.map(b => h('div', { class: 'row' },
           h('span', { class: 'grow' }, h('bdi', {}, `${b.start}–${b.end}`), b.name ? ` · ${b.name}` : ''),
           b.mine && h('span', { class: 'tag mine' }, t('you')),
+          b.blocked && h('span', { class: 'tag' }, t('blocked')),
           b.pending && h('span', { class: 'tag' }, t('pending'))))
         : h('p', { class: 'muted' }, t('takenNone')))
   ];
@@ -277,7 +304,8 @@ async function bookView() {
 
 function bookingRow(b, showName) {
   return h('div', { class: 'row' },
-    h('span', { class: 'grow' }, `${formatDate(b.date)} · `, h('bdi', {}, `${b.start}–${b.end}`), showName ? ` · ${b.userName}` : ''),
+    h('span', { class: 'grow' }, `${formatDate(b.date)} · `, h('bdi', {}, `${b.start}–${b.end}`), showName && !b.blocked ? ` · ${b.userName}` : ''),
+    b.blocked && h('span', { class: 'tag' }, t('blocked')),
     b.seriesId && h('span', { class: 'tag mine' }, t('recurring')),
     b.status === 'pending' && h('span', { class: 'tag' }, t('pending')),
     b.canCancel && h('button', {

@@ -15,6 +15,7 @@ Hebrew, English and Russian.
 | Recurring bookings | Weekly or every 2 weeks, 2-26 times; the slots are held until the manager decides |
 | Cancellation | Renters: up to 24 hours before. A request still awaiting approval can be withdrawn any time. Manager: any time before it starts |
 | Users | Created by an administrator only |
+| Manager tools | Book on a renter's behalf, or block a time (no break needed around blocks). The manager's recurring entries need no approval |
 | Privacy | Renters see when the room is taken, not by whom |
 | Opening hours | Editable by the manager. Default: Sunday-Thursday 08:00-21:00, Friday 08:00-14:00 |
 

@@ -66,7 +66,7 @@ export function createGoogle({ db, credentials, baseUrl, calendarId = 'primary' 
           id, summary,
           start: { dateTime: new Date(start).toISOString(), timeZone },
           end: { dateTime: new Date(end).toISOString(), timeZone },
-          attendees: [{ email: attendee }],
+          attendees: attendee ? [{ email: attendee }] : [],
           guestsCanSeeOtherGuests: false
         };
         try {
